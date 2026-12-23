@@ -7,13 +7,19 @@ from datetime import datetime, timezone
 from storage import save_record, get_history, init_db
 import uuid
 from fastapi import Request, Response
+import os
+from dotenv import load_dotenv
 
 init_db()
+
+load_dotenv()                        # ← 读同目录下的 .env
+
+ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS").split(",")
 
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
     allow_credentials=True,
@@ -56,7 +62,6 @@ def score_label(score):
     else:
         return "中性"
 
-
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest, request: Request, response: Response):
     sid = get_session_id(request, response)
@@ -71,6 +76,10 @@ def analyze(req: AnalyzeRequest, request: Request, response: Response):
     }
     save_record(sid, result)          # 存的时候盖上这个会话的记号
     return result                     # ← 返回体一个字没变，session_id 只走 cookie
+
+@app.get("/api/profile")
+def get_profile():
+    return profile
 
 @app.get("/api/history")
 def history(request: Request, response: Response, limit: int = 10):
